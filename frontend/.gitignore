@@ -1,0 +1,4 @@
+node_modules
+dist
+.DS_Store
+# .env is intentionally NOT ignored: the assessment needs it pushed with the client folder.
