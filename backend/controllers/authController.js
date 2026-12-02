@@ -64,16 +64,51 @@ exports.loginUser = async (req, res) => {
 };
 
 // @desc Google Login (Firebase)
-exports.googleLogin = async (req, res) => {
-  const { idToken } = req.body;
-  try {
-    const decodedToken = await getAuth().verifyIdToken(idToken);
-    const { email, name, picture } = decodedToken;
+// exports.googleLogin = async (req, res) => {
+//   const { idToken } = req.body;
+//   try {
+//     const decodedToken = await getAuth().verifyIdToken(idToken);
+//     const { email, name, picture } = decodedToken;
     
+//     let user = await User.findOne({ email });
+//     if (!user) {
+//       user = await User.create({ name, email, avatar: picture });
+//     }
+//     const userResponse = formatUserResponse(user);
+//     res.json({ ...userResponse, user: userResponse, token: generateToken(user._id) });
+//   } catch (error) {
+//     res.status(401).json({ message: 'Invalid Firebase token' });
+//   }
+// };
+exports.googleLogin = async (req, res) => {
+  const { idToken, name: bodyName, email: bodyEmail, avatar: bodyAvatar, role } = req.body;
+
+  try {
+    let email = bodyEmail;
+    let name = bodyName;
+    let picture = bodyAvatar;
+
+    if (idToken) {
+      const decodedToken = await getAuth().verifyIdToken(idToken);
+      email = decodedToken.email;
+      name = decodedToken.name;
+      picture = decodedToken.picture;
+    }
+
+    if (!email) {
+      return res.status(400).json({ message: 'Email or idToken is required' });
+    }
+
     let user = await User.findOne({ email });
     if (!user) {
-      user = await User.create({ name, email, avatar: picture });
+      user = await User.create({
+        name: name || email.split('@')[0],
+        email,
+        avatar: picture || '',
+        ...(role && { role }),
+      });
     }
+
     const userResponse = formatUserResponse(user);
     res.json({ ...userResponse, user: userResponse, token: generateToken(user._id) });
   } catch (error) {
